@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>달콤한 디저트 받기 게임</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #fff5f8; font-family: 'Arial', sans-serif; }
+        #game-container { position: relative; width: 100vw; height: 100vh; cursor: none; }
+        
+        /* 점수판 */
+        #score-board {
+            position: absolute; top: 20px; left: 20px;
+            font-size: 24px; color: #ff6b9d; font-weight: bold;
+            z-index: 10; background: white; padding: 10px 20px;
+            border-radius: 20px; border: 3px solid #ffb3c6;
+        }
+
+        /* 플레이어 (접시) */
+        #player {
+            position: absolute; bottom: 50px; left: 50%;
+            width: 100px; height: 20px; background: #ffffff;
+            border-bottom: 10px solid #e0e0e0; border-radius: 50%;
+            transform: translateX(-50%); transition: 0.1s ease-out;
+        }
+
+        /* 디저트 아이템 */
+        .dessert {
+            position: absolute; font-size: 40px; user-select: none;
+        }
+
+        /* 게임 오버 메시지 */
+        #message {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center; display: none;
+        }
+        button {
+            padding: 10px 20px; font-size: 18px; cursor: pointer;
+            background: #ff6b9d; color: white; border: none; border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="score-board">점수: 0</div>
+    <div id="player"></div>
+    <div id="message">
+        <h1 style="color: #ff6b9d;">배가 불러요! 🍰</h1>
+        <p id="final-score"></p>
+        <button onclick="resetGame()">다시 시작</button>
+    </div>
+</div>
+
+<script>
+    const container = document.getElementById('game-container');
+    const player = document.getElementById('player');
+    const scoreBoard = document.getElementById('score-board');
+    const message = document.getElementById('message');
+    const finalScoreTxt = document.getElementById('final-score');
+
+    let score = 0;
+    let isGameOver = false;
+    const desserts = ['🍰', '🧁', '🍩', '🍪', '🍨', '🍮', '🍭'];
+
+    // 마우스 움직임으로 플레이어 제어
+    container.addEventListener('mousemove', (e) => {
+        if (!isGameOver) {
+            let x = e.clientX;
+            player.style.left = x + 'px';
+        }
+    });
+
+    // 디저트 생성 함수
+    function createDessert() {
+        if (isGameOver) return;
+
+        const dessert = document.createElement('div');
+        dessert.className = 'dessert';
+        dessert.innerText = desserts[Math.floor(Math.random() * desserts.length)];
+        
+        let posX = Math.random() * (window.innerWidth - 50);
+        let posY = -50;
+        let speed = 3 + Math.random() * 5; // 랜덤한 낙하 속도
+
+        dessert.style.left = posX + 'px';
+        dessert.style.top = posY + 'px';
+        container.appendChild(dessert);
+
+        // 낙하 애니메이션
+        function fall() {
+            if (isGameOver) {
+                dessert.remove();
+                return;
+            }
+
+            posY += speed;
+            dessert.style.top = posY + 'px';
+
+            // 충돌 감지 (접시에 닿았을 때)
+            let playerRect = player.getBoundingClientRect();
+            let dessertRect = dessert.getBoundingClientRect();
+
+            if (
+                dessertRect.bottom >= playerRect.top &&
+                dessertRect.right >= playerRect.left &&
+                dessertRect.left <= playerRect.right &&
+                dessertRect.top <= playerRect.bottom
+            ) {
+                score += 10;
+                scoreBoard.innerText = "점수: " + score;
+                dessert.remove();
+                return;
+            }
+
+            // 바닥에 떨어졌을 때 게임 종료
+            if (posY > window.innerHeight) {
+                gameOver();
+                dessert.remove();
+            } else {
+                requestAnimationFrame(fall);
+            }
+        }
+        requestAnimationFrame(fall);
+    }
+
+    // 게임 시작 및 주기적 생성
+    let spawnTimer = setInterval(createDessert, 800);
+
+    function gameOver() {
+        isGameOver = true;
+        clearInterval(spawnTimer);
+        finalScoreTxt.innerText = "최종 점수: " + score;
+        message.style.display = 'block';
+    }
+
+    function resetGame() {
+        score = 0;
+        isGameOver = false;
+        scoreBoard.innerText = "점수: 0";
+        message.style.display = 'none';
+        spawnTimer = setInterval(createDessert, 800);
+    }
+</script>
+
+</body>
+</html>
